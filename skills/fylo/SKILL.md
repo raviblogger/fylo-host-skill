@@ -5,7 +5,7 @@ description: Publish HTML pages and static sites to the web with Fylo.Host and g
 
 # Fylo.Host — publish a site, get a URL
 
-Fylo.Host hosts static sites on Cloudflare's edge (330+ cities, ~100 ms TTFB). One API call turns an HTML file into a live website at `https://<subdomain>.fylo.dev`; a second call updates it in place. Sites need no account to view.
+Fylo.Host hosts static sites on Cloudflare's edge (330+ cities, ~100 ms TTFB). One API call turns an HTML file into a live website at `https://<subdomain>.fylo.dev` (or `.fylo.live` while the account is on its 7-day trial — always use the URL the API returns); a second call updates it in place. Sites need no account to view.
 
 ## 1. Get the API key
 
@@ -61,7 +61,7 @@ To find sites when there is no `.fylo.json`: `GET /api/v1/sites` returns `{ "sit
 
 ## 4b. Version history (undo a bad publish)
 
-Every update saves the previous site as a version (free 3, starter 5, pro 20, business 24). Versions count against the plan's storage; the oldest are removed automatically when a new one needs room, so publishing is never blocked by them. If a publish broke something, roll back instead of re-uploading:
+Every update saves the previous site as a version (Starter and the 7-day trial 5, Pro 10, Business 10). Versions count against the plan's storage; the oldest are removed automatically when a new one needs room, so publishing is never blocked by them. If a publish broke something, roll back instead of re-uploading:
 
 ```bash
 curl -s https://fylo.host/api/v1/sites/<id>/versions -H "Authorization: Bearer $FYLO_API_KEY"
@@ -79,7 +79,7 @@ Restore keeps the URL, rebuilds the cache and saves the current content as a new
 | 401 | `unauthenticated` | Key missing, wrong, or revoked → step 1 |
 | 400 | `missing_html` / `invalid_subdomain` | Fix the payload; check the slug rule |
 | 409 | `subdomain_taken` | Try another slug (append a short suffix), or omit `subdomain` |
-| 402 | `plan_limit` | Project limit reached, or a `files` update on the free plan. Update an existing site with `html`, or tell the user to delete a site / upgrade at https://fylo.host/#pricing. Do not retry unchanged. |
+| 402 | `plan_limit` | Project limit reached, or the account has no active plan (its trial ended). Update an existing site with `html`, or tell the user to delete a site / upgrade at https://fylo.host/#pricing. Do not retry unchanged. |
 | 413 | `too_large` | Page over 10 MB — strip inlined images |
 | 429 | `rate_limited` | 30 requests/min per key; wait 60 s |
 | 400 | `invalid_path` / `duplicate_path` / `invalid_content` | Fix the `files` entry named in the message |

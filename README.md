@@ -1,6 +1,6 @@
 # Fylo.Host skill for AI agents
 
-Teaches Claude Code, Codex, Cursor and any other agent that reads skills how to publish an HTML page to [Fylo.Host](https://fylo.host) and get a live `*.fylo.dev` URL back — and how to update it afterwards.
+Teaches Claude Code, Codex, Cursor and any other agent that reads skills how to publish an HTML page or a whole static site to [Fylo.Host](https://fylo.host) and get a live URL back — `*.fylo.dev` on a paid plan, `*.fylo.live` during the 7-day trial — and how to update it afterwards.
 
 ## Publishing from a chat app instead?
 
@@ -15,6 +15,8 @@ npx skills add raviblogger/fylo-host-skill --skill fylo -g
 Or copy `skills/fylo/` into your agent's skills directory.
 
 ## Use
+
+You need a Fylo.Host account. Every new account starts with a 7-day free trial of the Starter plan (2 sites, 500 MB, no card); after that a paid plan keeps sites online — see https://fylo.host/#pricing.
 
 Get an API key at https://fylo.host/dashboard/settings/api, then:
 
