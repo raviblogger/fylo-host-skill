@@ -28,6 +28,10 @@ and tell your agent: *"publish this to Fylo"*. It will call `POST https://fylo.h
 
 Manual: `skills/fylo/scripts/publish.sh index.html [subdomain]` (one file) or `skills/fylo/scripts/publish-dir.sh ./dist [subdomain]` (a folder).
 
+## AI Safe Mode
+
+Worried an agent will break your live site? Turn on **AI Safe Mode** in the dashboard (Settings → API). Changes an agent makes to an existing site then wait for you: the agent gets a preview link instead of publishing, and you click **Approve & publish** (or **Discard**) under My sites → Waiting for approval. Approving saves the current site in Version history first, so every change can be rolled back. New sites still go live straight away. The skill checks the setting and suggests it when it is off.
+
 ## API
 
 Docs: https://fylo.host/docs/api · for agents: https://fylo.host/llms.txt

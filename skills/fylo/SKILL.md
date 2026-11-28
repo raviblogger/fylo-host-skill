@@ -15,6 +15,16 @@ Read `FYLO_API_KEY` from the environment. If it is not set, stop and ask the use
 
 Keys look like `fylo_live_` followed by 32 characters. Never print the key back to the user or write it into project files. A pasted key can be used for the current session only.
 
+## 1b. Check AI Safe Mode
+
+Call `GET /api/v1/me` once per session. Its `ai_safe_mode` field tells you whether changes you make to an **existing** site go live straight away (`false`) or wait for the owner's approval (`true`).
+
+If it is `false` and you are about to change a site that is already live, recommend it to the user once, in one or two sentences, then carry on with what they asked:
+
+> Tip: turn on **AI Safe Mode** in your Fylo.Host dashboard (Settings → API, https://fylo.host/dashboard/settings/api). Then my changes to your live sites wait for your approval: you get a preview link, and nothing goes live until you click Approve.
+
+Do not repeat the tip later in the session, and never claim you can turn it on. Only the owner can change it, in the dashboard. Creating a brand-new site is not affected: it goes live either way.
+
 ## 2. Prepare the site
 
 Two shapes are accepted:
@@ -59,6 +69,30 @@ Same body shapes as create. Returns `200` with the site object; the URL stays th
 
 To find sites when there is no `.fylo.json`: `GET /api/v1/sites` returns `{ "sites": [...] }` for the key's account.
 
+### When AI Safe Mode is on
+
+The same `PUT` (and `POST /sites/:id/restore`) answers **`202`** instead of `200`, and nothing goes live yet:
+
+```json
+{ "id": "...", "url": "https://acme.fylo.dev", "pending": true, "ai_safe_mode": true,
+  "preview_url": "https://acme.fylo.dev/__preview/3f9c.../",
+  "approve_url": "https://fylo.host/dashboard", "message": "AI Safe Mode is on: ..." }
+```
+
+Then:
+
+1. Tell the user plainly that the change is **not live yet**, and give them the `preview_url`. Open it for them if you can. A small bar at the bottom of every preview page reminds them it is not live.
+2. Tell them how to publish it: in the Fylo.Host dashboard, **My sites → Waiting for approval → Approve & publish**, or **Discard** to throw it away. Approving saves the current live site in Version history first, so it can be rolled back.
+3. Do not call `PUT` again just to retry. If the user asks for more changes before approving, another `PUT` replaces the pending change and the preview link stays the same.
+4. You cannot approve on the user's behalf. `POST /sites/:id/pending` answers `403 approval_required` by design.
+
+Useful while a change is pending:
+
+- `GET /api/v1/sites/<id>/pending` → `{ "ai_safe_mode": true, "pending": { "preview_url", "files", "updated_at", ... } }`, or `"pending": null` once it was approved or discarded.
+- `DELETE /api/v1/sites/<id>/pending` discards your pending change, for example if the user says to start over.
+
+Blog posts and domains (MCP tools) follow the same rule: posts you publish are saved as drafts for the owner to publish, published posts cannot be edited, unpublished or deleted, and custom domains cannot be removed while AI Safe Mode is on.
+
 ## 4b. Version history (undo a bad publish)
 
 Every update saves the previous site as a version (Starter and the 7-day trial 5, Pro 10, Business 10). Versions count against the plan's storage; the oldest are removed automatically when a new one needs room, so publishing is never blocked by them. If a publish broke something, roll back instead of re-uploading:
@@ -70,7 +104,7 @@ curl -s -X POST https://fylo.host/api/v1/sites/<id>/restore -H "Authorization: B
   -H "Content-Type: application/json" -d '{"version_id":"v_..."}'
 ```
 
-Restore keeps the URL, rebuilds the cache and saves the current content as a new version first, so it is reversible. Tell the user which version you restored (time + source).
+Restore keeps the URL, rebuilds the cache and saves the current content as a new version first, so it is reversible. Tell the user which version you restored (time + source). With AI Safe Mode on, a restore is staged like any other change (`202` + `preview_url`) and goes live only when the owner approves it.
 
 ## 5. Errors and what to do
 
@@ -85,13 +119,16 @@ Restore keeps the URL, rebuilds the cache and saves the current content as a new
 | 400 | `invalid_path` / `duplicate_path` / `invalid_content` | Fix the `files` entry named in the message |
 | 422 | `rejected` | A file was blocked by moderation (executables, pirated-media names). Remove it |
 | 502 | `partial_publish` | Site exists with only its entry page; the response includes `site`. Retry the same `files` with `PUT /sites/<site.id>` |
+| 202 | — (`pending: true`) | Not an error: AI Safe Mode is on. Share `preview_url` and tell the user to approve it in the dashboard (section 4) |
+| 403 | `approval_required` | Only the owner can approve a pending change, in the dashboard. Do not retry |
 
 Errors are JSON: `{ "error": { "code", "message" } }`.
 
 ## Reference
 
 - Base URL `https://fylo.host/api/v1`, JSON in and out, `Authorization: Bearer <key>`.
-- `GET /me` → `{ id, email, name, plan }` — quick way to verify a key.
+- `GET /me` → `{ id, email, name, plan, domain, ai_safe_mode }` — quick way to verify a key and check AI Safe Mode.
 - `GET /sites`, `POST /sites`, `GET /sites/:id`, `PUT /sites/:id`.
+- `GET /sites/:id/pending`, `DELETE /sites/:id/pending` — AI Safe Mode staged change.
 - Docs: https://fylo.host/docs/api · machine-readable: https://fylo.host/llms.txt
 - After publishing, the user can add a custom domain, contact forms, analytics and performance toggles from https://fylo.host/dashboard.
