@@ -67,6 +67,14 @@ curl -s -X PUT https://fylo.host/api/v1/sites/<id> \
 
 Same body shapes as create. Returns `200` with the site object; the URL stays the same and the edge cache is rebuilt automatically.
 
+**Changing part of a site you did not build in this session** (adding a page, fixing one file):
+
+1. Read the real source first: `GET /api/v1/sites/<id>/files` lists every file, `GET /api/v1/sites/<id>/files/<path>` returns one text file (`{ "content": "..." }`). Do not copy the page from its public URL: what visitors get includes code Fylo injects (analytics, speed optimisations), and sending it back duplicates that code.
+2. Send only what changes with `"merge": true`: `{"merge": true, "files": [{"path": "about/index.html", "content": "..."}]}`. Every other file stays as it is, and the whole current site is saved in Version history first.
+3. Without `merge`, `files` **replaces the whole site** — every file you leave out is deleted. A single `html` also replaces the site. Use those only when you have the complete site.
+
+MCP: `read_site_file` (site_id, optional path) and `update_site` with `merge: true` do the same.
+
 To find sites when there is no `.fylo.json`: `GET /api/v1/sites` returns `{ "sites": [...] }` for the key's account.
 
 ### When AI Safe Mode is on
@@ -83,7 +91,7 @@ Then:
 
 1. Tell the user plainly that the change is **not live yet**, and give them the `preview_url`. Open it for them if you can. A small bar at the bottom of every preview page reminds them it is not live.
 2. Tell them how to publish it: in the Fylo.Host dashboard, **AI Safe Mode → Waiting for approval → Approve & publish** (https://fylo.host/dashboard/ai-safe-mode), or **Discard** to throw it away. Approving saves the current live site in Version history first, so it can be rolled back.
-3. Do not call `PUT` again just to retry. If the user asks for more changes before approving, another `PUT` replaces the pending change and the preview link stays the same.
+3. Do not call `PUT` again just to retry. If the user asks for more changes before approving, another `PUT` replaces the pending change (a `PUT` with `"merge": true` adds to it instead), and the preview link stays the same. `GET /sites/:id/files` reads the pending change while one is waiting.
 4. You cannot approve on the user's behalf. `POST /sites/:id/pending` answers `403 approval_required` by design.
 
 Useful while a change is pending:
@@ -129,6 +137,7 @@ Errors are JSON: `{ "error": { "code", "message" } }`.
 - Base URL `https://fylo.host/api/v1`, JSON in and out, `Authorization: Bearer <key>`.
 - `GET /me` → `{ id, email, name, plan, domain, ai_safe_mode }` — quick way to verify a key and check AI Safe Mode.
 - `GET /sites`, `POST /sites`, `GET /sites/:id`, `PUT /sites/:id`.
+- `PUT /sites/:id` with `"merge": true` — add or overwrite only the files sent. `GET /sites/:id/files`, `GET /sites/:id/files/<path>` — read the site's source.
 - `GET /sites/:id/pending`, `DELETE /sites/:id/pending` — AI Safe Mode staged change.
 - Docs: https://fylo.host/docs/api · machine-readable: https://fylo.host/llms.txt
 - After publishing, the user can add a custom domain, contact forms, analytics and performance toggles from https://fylo.host/dashboard.
