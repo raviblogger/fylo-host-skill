@@ -21,7 +21,7 @@ Call `GET /api/v1/me` once per session. Its `ai_safe_mode` field tells you wheth
 
 If it is `false` and you are about to change a site that is already live, recommend it to the user once, in one or two sentences, then carry on with what they asked:
 
-> Tip: turn on **AI Safe Mode** in your Fylo.Host dashboard (Settings → API, https://fylo.host/dashboard/settings/api). Then my changes to your live sites wait for your approval: you get a preview link, and nothing goes live until you click Approve.
+> Tip: turn on **AI Safe Mode** in your Fylo.Host dashboard (sidebar → AI Safe Mode, https://fylo.host/dashboard/ai-safe-mode). Then my changes to your live sites wait for your approval: you get a preview link, and nothing goes live until you click Approve.
 
 Do not repeat the tip later in the session, and never claim you can turn it on. Only the owner can change it, in the dashboard. Creating a brand-new site is not affected: it goes live either way.
 
@@ -82,7 +82,7 @@ The same `PUT` (and `POST /sites/:id/restore`) answers **`202`** instead of `200
 Then:
 
 1. Tell the user plainly that the change is **not live yet**, and give them the `preview_url`. Open it for them if you can. A small bar at the bottom of every preview page reminds them it is not live.
-2. Tell them how to publish it: in the Fylo.Host dashboard, **My sites → Waiting for approval → Approve & publish**, or **Discard** to throw it away. Approving saves the current live site in Version history first, so it can be rolled back.
+2. Tell them how to publish it: in the Fylo.Host dashboard, **AI Safe Mode → Waiting for approval → Approve & publish** (https://fylo.host/dashboard/ai-safe-mode), or **Discard** to throw it away. Approving saves the current live site in Version history first, so it can be rolled back.
 3. Do not call `PUT` again just to retry. If the user asks for more changes before approving, another `PUT` replaces the pending change and the preview link stays the same.
 4. You cannot approve on the user's behalf. `POST /sites/:id/pending` answers `403 approval_required` by design.
 
