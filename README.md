@@ -30,7 +30,18 @@ Manual: `skills/fylo/scripts/publish.sh index.html [subdomain]` (one file) or `s
 
 ## AI Safe Mode
 
-Worried an agent will break your live site? Turn on **AI Safe Mode** in the dashboard (sidebar → AI Safe Mode, https://fylo.host/dashboard/ai-safe-mode). Changes an agent makes to an existing site then wait for you: the agent gets a preview link instead of publishing, and you click **Approve & publish** (or **Discard**) on the same page, under Waiting for approval. Approving saves the current site in Version history first, so every change can be rolled back. New sites still go live straight away. The skill checks the setting and suggests it when it is off.
+Worried an agent will break your live site? Turn on **AI Safe Mode** in the dashboard (sidebar → AI Safe Mode, https://fylo.host/dashboard/ai-safe-mode). It protects four parts, and you can switch off any part you want agents to handle on their own:
+
+| Part | What it does |
+|---|---|
+| **Website** | Page and file changes and restores wait for your approval. Agents cannot remove a custom domain. |
+| **Blog** | Posts are saved as drafts. Agents cannot change published posts or turn a blog back on. |
+| **Forms** | Agents cannot turn off a form, change its settings or delete leads. |
+| **Performance** | Agents cannot change performance settings. |
+
+For website changes the agent gets a preview link instead of publishing, and you click **Approve & publish** (or **Discard**) on the same page, under Waiting for approval. Approving saves the current site in Version history first, so every change can be rolled back. New sites still go live straight away.
+
+The skill checks which parts are on, tells you when a change will go live without approval, and suggests AI Safe Mode when it is off.
 
 ## API
 

@@ -17,13 +17,30 @@ Keys look like `fylo_live_` followed by 32 characters. Never print the key back 
 
 ## 1b. Check AI Safe Mode
 
-Call `GET /api/v1/me` once per session. Its `ai_safe_mode` field tells you whether changes you make to an **existing** site go live straight away (`false`) or wait for the owner's approval (`true`).
+Call `GET /api/v1/me` once per session and read two fields: `ai_safe_mode` (is it on at all) and `ai_safe_parts` (which parts are protected). The owner switches each part separately in the dashboard:
 
-If it is `false` and you are about to change a site that is already live, recommend it to the user once, in one or two sentences, then carry on with what they asked:
+| Part | In `ai_safe_parts` | When it is protected |
+|---|---|---|
+| **Website** | `site` | Changes and restores on an existing site wait for the owner's approval, with a preview link. You cannot remove a custom domain. |
+| **Blog** | `blog` | Posts you publish are saved as drafts. You cannot edit, unpublish or delete a published post, or turn a blog back on. |
+| **Forms** | `forms` | You cannot turn off a form, change its settings or delete leads. Adding a form still works, except one the owner turned off. |
+| **Performance** | `speed` | You cannot change performance settings. |
 
-> Tip: turn on **AI Safe Mode** in your Fylo.Host dashboard (sidebar → AI Safe Mode, https://fylo.host/dashboard/ai-safe-mode). Then my changes to your live sites wait for your approval: you get a preview link, and nothing goes live until you click Approve.
+A part missing from the list is open: what you do there takes effect straight away. So check the part you are about to touch, not only `ai_safe_mode`. For example, `"ai_safe_mode": true, "ai_safe_parts": ["blog", "forms"]` means a `PUT` to a live site **goes live immediately**.
 
-Do not repeat the tip later in the session, and never claim you can turn it on. Only the owner can change it, in the dashboard. Creating a brand-new site is not affected: it goes live either way.
+**If `ai_safe_mode` is `false`** and you are about to change something that is already live, recommend it once, then carry on with what the user asked:
+
+> Tip: turn on **AI Safe Mode** in your Fylo.Host dashboard (sidebar → AI Safe Mode, https://fylo.host/dashboard/ai-safe-mode). It protects four parts: Website, Blog, Forms and Performance. My changes to your live site then wait for your approval with a preview link, posts are saved as drafts, and I can't touch your form or performance settings. You can switch off any part you want me to handle on my own.
+
+**If it is on but `site` is open** and you are about to change a live site, say so once, then carry on:
+
+> Note: AI Safe Mode is on, but its **Website** part is off, so this change goes live straight away. To approve changes first, turn on Website at https://fylo.host/dashboard/ai-safe-mode.
+
+**If a protected part stops you**, name the part and give the user both choices: make the change themselves in the dashboard, or switch off that one part on the AI Safe Mode page and ask you again. Do not look for another way around it.
+
+**If the user asks what AI Safe Mode does**, explain the four parts in plain words and tell them which are on for their account.
+
+Say each tip at most once per session, and never claim you can change these switches. Only the owner can, in the dashboard. Creating a brand-new site is not affected: it goes live either way.
 
 ## 2. Prepare the site
 
@@ -70,16 +87,16 @@ Same body shapes as create. Returns `200` with the site object; the URL stays th
 **Changing part of a site you did not build in this session** (adding a page, fixing one file):
 
 1. Read the real source first: `GET /api/v1/sites/<id>/files` lists every file, `GET /api/v1/sites/<id>/files/<path>` returns one text file (`{ "content": "..." }`). Do not copy the page from its public URL: what visitors get includes code Fylo injects (analytics, speed optimisations), and sending it back duplicates that code.
-2. Send only what changes with `"merge": true`: `{"merge": true, "files": [{"path": "about/index.html", "content": "..."}]}`. Every other file stays as it is, and the whole current site is saved in Version history first.
+2. Send only what changes with `"merge": true`: `{"merge": true, "files": [{"path": "about/index.html", "content": "..."}]}`. Every other file stays as it is, and the current site is saved in Version history first if it is on for that site (section 4b).
 3. Without `merge`, `files` **replaces the whole site** — every file you leave out is deleted. A single `html` also replaces the site. Use those only when you have the complete site.
 
 MCP: `read_site_file` (site_id, optional path) and `update_site` with `merge: true` do the same.
 
 To find sites when there is no `.fylo.json`: `GET /api/v1/sites` returns `{ "sites": [...] }` for the key's account.
 
-### When AI Safe Mode is on
+### When AI Safe Mode protects the Website part
 
-The same `PUT` (and `POST /sites/:id/restore`) answers **`202`** instead of `200`, and nothing goes live yet:
+With `site` in `ai_safe_parts`, the same `PUT` (and `POST /sites/:id/restore`) answers **`202`** instead of `200`, and nothing goes live yet:
 
 ```json
 { "id": "...", "url": "https://acme.fylo.dev", "pending": true, "ai_safe_mode": true,
@@ -99,20 +116,20 @@ Useful while a change is pending:
 - `GET /api/v1/sites/<id>/pending` → `{ "ai_safe_mode": true, "pending": { "preview_url", "files", "updated_at", ... } }`, or `"pending": null` once it was approved or discarded.
 - `DELETE /api/v1/sites/<id>/pending` discards your pending change, for example if the user says to start over.
 
-Blog posts and domains (MCP tools) follow the same rule: posts you publish are saved as drafts for the owner to publish, published posts cannot be edited, unpublished or deleted, and custom domains cannot be removed while AI Safe Mode is on.
+The Blog, Forms and Performance parts have no approval queue. What they block is refused, and posts are saved as drafts for the owner to publish (table in section 1b). This applies to the MCP tools too.
 
 ## 4b. Version history (undo a bad publish)
 
-Every update saves the previous site as a version (Starter and the 7-day trial 5, Pro 10, Business 10). Versions count against the plan's storage; the oldest are removed automatically when a new one needs room, so publishing is never blocked by them. If a publish broke something, roll back instead of re-uploading:
+Version history is off by default. The owner turns it on per site on the AI Safe Mode page, and AI Safe Mode turns it on for every site. While it is on, every update saves the previous site as a version (Starter and the 7-day trial keep 3, Pro 5, Business 8). Versions count against the plan's storage; the oldest are removed automatically when a new one needs room, so publishing is never blocked by them. If a publish broke something, roll back instead of re-uploading:
 
 ```bash
 curl -s https://fylo.host/api/v1/sites/<id>/versions -H "Authorization: Bearer $FYLO_API_KEY"
-# → {"limit":20,"versions":[{"id":"v_...","created_at":1758000000,"source":"api","files":12,"bytes":348112,"pages":3}, ...]}
+# → {"limit":5,"versions":[{"id":"v_...","created_at":1758000000,"source":"api","files":12,"bytes":348112,"pages":3}, ...]}
 curl -s -X POST https://fylo.host/api/v1/sites/<id>/restore -H "Authorization: Bearer $FYLO_API_KEY" \
   -H "Content-Type: application/json" -d '{"version_id":"v_..."}'
 ```
 
-Restore keeps the URL, rebuilds the cache and saves the current content as a new version first, so it is reversible. Tell the user which version you restored (time + source). With AI Safe Mode on, a restore is staged like any other change (`202` + `preview_url`) and goes live only when the owner approves it.
+Restore keeps the URL, rebuilds the cache and saves the current content as a new version first, so it is reversible. Tell the user which version you restored (time + source). When the Website part is protected, a restore is staged like any other change (`202` + `preview_url`) and goes live only when the owner approves it.
 
 ## 5. Errors and what to do
 
@@ -127,7 +144,7 @@ Restore keeps the URL, rebuilds the cache and saves the current content as a new
 | 400 | `invalid_path` / `duplicate_path` / `invalid_content` | Fix the `files` entry named in the message |
 | 422 | `rejected` | A file was blocked by moderation (executables, pirated-media names). Remove it |
 | 502 | `partial_publish` | Site exists with only its entry page; the response includes `site`. Retry the same `files` with `PUT /sites/<site.id>` |
-| 202 | — (`pending: true`) | Not an error: AI Safe Mode is on. Share `preview_url` and tell the user to approve it in the dashboard (section 4) |
+| 202 | — (`pending: true`) | Not an error: AI Safe Mode protects the Website part. Share `preview_url` and tell the user to approve it in the dashboard (section 4) |
 | 403 | `approval_required` | Only the owner can approve a pending change, in the dashboard. Do not retry |
 
 Errors are JSON: `{ "error": { "code", "message" } }`.
@@ -135,7 +152,7 @@ Errors are JSON: `{ "error": { "code", "message" } }`.
 ## Reference
 
 - Base URL `https://fylo.host/api/v1`, JSON in and out, `Authorization: Bearer <key>`.
-- `GET /me` → `{ id, email, name, plan, domain, ai_safe_mode }` — quick way to verify a key and check AI Safe Mode.
+- `GET /me` → `{ id, email, name, plan, domain, ai_safe_mode, ai_safe_parts }` — quick way to verify a key and check AI Safe Mode (parts: `site`, `blog`, `forms`, `speed`).
 - `GET /sites`, `POST /sites`, `GET /sites/:id`, `PUT /sites/:id`.
 - `PUT /sites/:id` with `"merge": true` — add or overwrite only the files sent. `GET /sites/:id/files`, `GET /sites/:id/files/<path>` — read the site's source.
 - `GET /sites/:id/pending`, `DELETE /sites/:id/pending` — AI Safe Mode staged change.
